@@ -35,7 +35,10 @@ public class SubscriptionRepository {
 
     public List<Subscription> getList() {
         List<Subscription> subscriptions = new ArrayList<>();
-        subscriptions.add(getLocal());
+        LocalSubscription local = getLocal();
+        if (local.size() > 0) {
+            subscriptions.add(local);
+        }
         subscriptions.addAll(getRemote());
         return subscriptions;
     }
