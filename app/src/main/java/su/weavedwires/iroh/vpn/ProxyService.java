@@ -239,7 +239,8 @@ public class ProxyService extends VpnService {
     private boolean startTunnel(String ticket) {
         localPort = settings.getPort();
         InetSocketAddress bindAddress = new InetSocketAddress(settings.getHost(), localPort);
-        InetSocketAddress udpAddress = new InetSocketAddress(settings.getHost(), udpPort(localPort));
+        InetSocketAddress udpAddress =
+                new InetSocketAddress(settings.getHost(), Constant.DEFAULT_UDP_PORT);
 
         try {
             proxyRunner.start(bindAddress, udpAddress, settings.getDnsServers(), ticket);
@@ -250,10 +251,6 @@ public class ProxyService extends VpnService {
         }
 
         return !abortIfStopping();
-    }
-
-    private static int udpPort(int port) {
-        return Math.min(port + Constant.UDP_PORT_OFFSET, 65535);
     }
 
     private void publishStarted() {
