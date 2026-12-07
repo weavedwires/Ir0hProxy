@@ -11,7 +11,7 @@ Android app (pure Java, no Kotlin) that exposes a local SOCKS5 proxy whose upstr
 ./gradlew assembleRelease                        # requires keystore.properties (local only)
 ```
 
-- Java toolchain 17 for compilation; Gradle daemon runs on JVM 21 (pinned in `gradle/gradle-daemon-jvm.properties`). Gradle 9.8, AGP 9.4.1, minSdk 23.
+- Java toolchain 17 for compilation; Gradle daemon runs on JVM 21 (pinned in `gradle/gradle-daemon-jvm.properties`). Gradle 9.8, AGP 9.5.3, minSdk 23.
 - `compileSdk` uses the new AGP 9.4 DSL (`compileSdk { version = release(37) }`) — do not rewrite it as `compileSdk = 37`.
 - Core library desugaring is enabled (`compileOptions.isCoreLibraryDesugaringEnabled` + `desugar_jdk_libs` in `libs.versions.toml`): something like `java.util.function.Supplier` (API 24) runs on API 23. Do not drop it. minSdk 23 is the floor imposed by the AndroidX versions in use.
 - Release signing reads the gitignored `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) plus `release.jks`; both are local-only. There is no CI in this repo.
