@@ -3,5 +3,5 @@
     <color name="white">#FFFFFFFF</color>
     <color name="disabled">#EF5350</color>
     <color name="enabled">#43A047</color>
-    <color name="connection_card">#A997D2</color>
+    <color name="betweenPrimaryContainerAndPrimary">#ceb8f8</color>
 </resources>
