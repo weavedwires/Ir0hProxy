@@ -37,9 +37,13 @@ Android app (pure Java, no Kotlin) that exposes a local SOCKS5 proxy whose upstr
 
 ## Data model / deep links
 
-- URI scheme `irohsocks://user:password@ticket#name`. `model/IrohSocksLink.java` is the parser/spec and is unit-tested; percent-encode components. Incoming `VIEW` intents and clipboard paste both go through it.
-- Connections persist encrypted via `ConnectionRepository` (`EncryptedSharedPreferences`, with a plain-prefs fallback); app settings use plain `SharedPreferences` (`SettingsRepository`). Default mode is `VPN`; `PROXY` skips VpnService/tun2socks.
-- Entry points: `activity/MainActivity` (launcher + link handler), `ProxyService` (VpnService foreground service), `IrohProxyApp` (owns `NativeTool` singletons).
+- `Subscription` is the aggregate root: `LocalSubscription` (`id = 0`, name from `R.string.servers_wrapper`, built at runtime from the `CONNECTIONS` pref set, never persisted, never refreshed) and `RemoteSubscription` (persisted as a JSON array under the `SUBSCRIPTIONS` pref key, holds `java.net.URL`, `sourceName` from `#profile-title`, optional `customName`, `updatedAt`). Subscriptions render as `SubscribeCard` items inside one `RecyclerView`; rows are plain inflated views, not a nested list.
+- Manual connections stay in `CONNECTIONS` via `ConnectionRepository` — the old format is untouched, so there is no migration. `SubscriptionRepository` composes both stores; `SELECTED` is still a single connection id (local and remote ids share one counter, fed by `IdGenerator.notifyUsed` on load).
+- URI scheme `irohsocks://user:password@ticket#name`. `model/IrohSocksLink.java` is the parser/spec and is unit-tested; percent-encode components. `IrohSocksLink.matches` decides the input kind.
+- Import: `irohsocks://` goes to the local subscription; `http(s)://` is fetched by `net/SubscriptionFetcher` on `HttpURLConnection` (redirects are followed manually, `setInstanceFollowRedirects(false)`, at most `Constant.FETCH_MAX_REDIRECTS`). A redirect to `irohsocks://` yields a single-connection remote subscription named `Подписка #<id>`; a `text/*` body is parsed line by line by `model/SubscriptionParser` (`#profile-title`, `irohsocks://` lines, everything else ignored). Remote subscriptions refresh in `MainActivity.onCreate` and by the per-card button.
+- Ping is measured through a temporary `libdumbpipe.so connect-net` instance on a free loopback port plus a SOCKS5 probe to `connectivitycheck.gstatic.com` (`ping/` package, `CompletableFuture`); `SettingsRepository.isPingParallel()` switches between 4 parallel probes and a single-thread queue and is exposed as the `ping_parallel_switch` setting.
+- Connections persist encrypted via `ConnectionRepository` / `SubscriptionRepository` (`SecurePrefs` → `EncryptedSharedPreferences`, with a plain-prefs fallback); app settings use plain `SharedPreferences` (`SettingsRepository`). Default mode is `VPN`; `PROXY` skips VpnService/tun2socks.
+- Entry points: `activity/MainActivity` (launcher + link handler), `ProxyService` (VpnService foreground service), `IrohProxyApp` (owns `NativeTool` singletons and `newProxyRunner()` for throwaway tunnels).
 
 ## Conventions
 
