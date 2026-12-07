@@ -18,7 +18,7 @@ env:
   HEV_REPO: heiher/hev-socks5-tunnel
   HEV_VERSION: 2.19.3
   DUMBPIPE_REPO: weavedwires/dumbpipe-over-chatmail
-  DUMBPIPE_VERSION: v0.40.1
+  DUMBPIPE_VERSION: v42.0
   NDK_VERSION: r27d
   JNI_PKG: su/weavedwires/iroh/vpn/tun
   JNI_CLS: TunNativeTool

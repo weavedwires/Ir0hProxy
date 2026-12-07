@@ -33,7 +33,7 @@ Android app (pure Java, no Kotlin) that exposes a local SOCKS5 proxy whose upstr
 
 ## dumbpipe runtime contract
 
-`ProxyNativeTool` invokes `libdumbpipe.so connect-tcp --addr <host>:<port> [--dns-server a,b] <ticket>` (see `proxy/ProxyNativeTool.java`). The binary is resolved as `Constant.IROH_BINARY_NAME + ".so"` = `libdumbpipe.so` from `applicationInfo.nativeLibraryDir` (`IrohProxyApp.java:32`). Keep flags in sync with the `dumbpipe` CLI (sibling repo).
+`ProxyNativeTool` invokes `libdumbpipe.so connect-net --tcp-addr <host>:<port> --udp-addr <host>:<port> [--dns-server a,b] <ticket>` (see `proxy/ProxyNativeTool.java`). The UDP address is the TCP port plus `Constant.UDP_PORT_OFFSET`; both channels share one endpoint and one ticket, TCP rides pooled streams and UDP rides QUIC datagrams. The binary is resolved as `Constant.IROH_BINARY_NAME + ".so"` = `libdumbpipe.so` from `applicationInfo.nativeLibraryDir` (`IrohProxyApp.java:32`). Keep flags in sync with the `dumbpipe` CLI (sibling repo, pinned as `DUMBPIPE_VERSION` in `.github/workflows/android.yml`).
 
 ## Data model / deep links
 

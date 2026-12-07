@@ -25,6 +25,7 @@ public class Constant {
     public static final InetAddress LOCAL_HOST_ADDRESS = ipv4("127.0.0.1");
     public static final InetAddress PUBLIC_HOST_ADDRESS = ipv4("0.0.0.0");
     public static final int DEFAULT_PORT = 2081;
+    public static final int UDP_PORT_OFFSET = 1;
     public static final int TUN_MTU = 8500;
     public static final InetAddress TUN_IPV4_ADDRESS = ipv4("198.18.0.1");
     public static final int TUN_IPV4_PREFIX = 32;
