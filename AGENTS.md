@@ -24,9 +24,9 @@ Android app (pure Java, no Kotlin) that exposes a local SOCKS5 proxy whose upstr
 - `libdumbpipe.so` — the Rust `dumbpipe` CLI, run as a subprocess.
 - `libhev-socks5-tunnel.so` — tun2socks JNI library.
 - Rebuild (both need an Android NDK; auto-detected from `$ANDROID_NDK_ROOT`/`$NDK_HOME`/`~/Android/Sdk/ndk`):
-  - `./scripts/build_dumbpipe.sh` — cross-compiles Rust for 4 ABIs, then calls `sync_dumbpipe.sh`. Sibling repo from `$DUMBPIPE_DIR` or the gitignored `./dumbpipe` symlink (→ `../dumbpipe-over-chatmail`); needs `rustup` targets, API defaults to 24 (fine at minSdk 23: the only newer libc symbol is a weak `getrandom`).
+  - `./scripts/build_dumbpipe.sh` — cross-compiles Rust for 4 ABIs and installs them into `jniLibs`. Sibling repo from `$DUMBPIPE_DIR` or the gitignored `./dumbpipe` symlink (→ `../dumbpipe-over-chatmail`); needs `rustup` targets, API defaults to 24 (fine at minSdk 23: the only newer libc symbol is a weak `getrandom`).
   - `./scripts/sync_sockstun.sh` — ndk-build, pinned to `APP_PLATFORM=android-23`. Sibling source from `$SOCKSTUN_DIR` or `../sockstun`. Do not raise the platform: ndk-build forces `-D_FORTIFY_SOURCE=2`, and from API 24 the fortified `write()` needs `__write_chk@LIBC_N`, which is missing on API 23 (the library then fails to load).
-  - `./scripts/sync_dumbpipe.sh` — only copies already-built binaries from `<dumbpipe>/dist`.
+  - `./scripts/sync_dumbpipe.sh` — downloads the four Android assets from the `weavedwires/dumbpipe-over-chatmail` GitHub release and verifies them against its `checksums.txt`. No Rust/NDK/sibling checkout needed. The tag defaults to the `DUMBPIPE_VERSION` pinned in the script; keep it equal to the one in `.github/workflows/android.yml` (`DUMBPIPE_VERSION=latest` follows the newest release).
 - Fresh clones have no symlinks: point `DUMBPIPE_DIR` / `SOCKSTUN_DIR` at the sibling checkouts.
 - Keep the `lib` prefix: only `lib*.so` gets extracted from non-debuggable APKs, and `packaging.jniLibs.useLegacyPackaging = true` keeps them extracted to `nativeLibraryDir` so the executable can run.
 - JNI class name is baked in at build time (`PKGNAME=su/weavedwires/iroh/vpn/tun`, `CLSNAME=TunNativeTool`, see `sync_sockstun.sh`) and must match `tun/TunNativeTool`. `TunNativeToolBindingTest` guards this; do not remove its `TProxy*` native methods.

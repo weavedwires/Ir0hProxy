@@ -23,7 +23,7 @@
     <string name="refresh_subscription">Обновить</string>
     <string name="ping">Пинг</string>
     <string name="ping_all">Пинг всех сразу</string>
-    <string name="ping_value">%d мс</string>
+    <string name="ping_value">%dмс</string>
     <string name="ping_unknown">—</string>
     <string name="ping_error">ошибка</string>
     <string name="never_updated">не обновлялась</string>

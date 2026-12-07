@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Cross-compile dumbpipe for Android and install the resulting binaries into
-# app/src/main/jniLibs/<abi>/libdumbpipe.so (via sync_dumbpipe.sh).
+# app/src/main/jniLibs/<abi>/libdumbpipe.so.
+#
+# This is the local-from-source path; sync_dumbpipe.sh instead downloads the
+# same binaries from GitHub releases. Do not chain the two: this script
+# installs exactly what it just built and never touches the release assets.
 #
 # Four ABIs are built straight against the NDK, matching CI / .github/release.yml:
 #   aarch64-linux-android   -> arm64-v8a
@@ -13,8 +17,8 @@
 # newest under ~/Android/Sdk/ndk). API level defaults to 24; override with
 # $ANDROID_API.
 #
-# Binaries are written to <dumbpipe>/dist/dumbpipe-android-<abi> and then copied
-# into jniLibs by sync_dumbpipe.sh.
+# Binaries are written to <dumbpipe>/dist/dumbpipe-android-<abi> and installed
+# from there into jniLibs.
 #
 # Usage: ./scripts/build_dumbpipe.sh
 #        DUMBPIPE_DIR=/path ANDROID_API=24 ./scripts/build_dumbpipe.sh
@@ -22,6 +26,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+APP_JNI="$REPO_ROOT/app/src/main/jniLibs"
 
 DUMBPIPE_DIR="${DUMBPIPE_DIR:-$REPO_ROOT/dumbpipe}"
 DIST="$DUMBPIPE_DIR/dist"
@@ -86,5 +91,17 @@ for pair in "${TARGETS[@]}"; do
     echo ">> $src -> $dst ($(du -h "$dst" | cut -f1))"
 done
 
-echo "built ${#TARGETS[@]} binaries, syncing into jniLibs"
-DUMBPIPE_DIR="$DUMBPIPE_DIR" "$SCRIPT_DIR/sync_dumbpipe.sh"
+echo "installing ${#TARGETS[@]} built binaries into jniLibs"
+for pair in "${TARGETS[@]}"; do
+    abi="${pair##*:}"
+    src="$DIST/dumbpipe-android-$abi"
+
+    # remove binaries of the previous backends (iroh-socks / tun2socks)
+    # and any leftovers copied under their original source names
+    rm -f "$APP_JNI/$abi"/libiroh-socks.so "$APP_JNI/$abi"/libtun2socks.so \
+          "$APP_JNI/$abi"/dumbpipe.so "$APP_JNI/$abi"/dumbpipe-android-*
+
+    mkdir -p "$APP_JNI/$abi"
+    install -m 0755 "$src" "$APP_JNI/$abi/libdumbpipe.so"
+    echo ">> $src -> $APP_JNI/$abi/libdumbpipe.so ($(du -h "$APP_JNI/$abi/libdumbpipe.so" | cut -f1))"
+done
