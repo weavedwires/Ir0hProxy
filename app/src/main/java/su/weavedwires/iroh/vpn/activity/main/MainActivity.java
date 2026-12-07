@@ -42,8 +42,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 import su.weavedwires.iroh.vpn.IrohProxyApp;
 import su.weavedwires.iroh.vpn.ProxyService;
@@ -69,7 +69,11 @@ import su.weavedwires.iroh.vpn.repository.SubscriptionRepository;
 
 public class MainActivity extends AppCompatActivity implements ProxyStateListener, SubscribeCard.Listener {
     private static final String TAG = "MainActivity";
-    private static final int REFRESH_THREADS = 3;
+    private static final Executor NEW_THREAD = task -> {
+        Thread thread = new Thread(task, "refresh");
+        thread.setDaemon(true);
+        thread.start();
+    };
     private static final int MENU_ADD_SUBSCRIPTION = 0;
     private static final int MENU_ADD_CONNECTION = 1;
     private static final int MENU_PASTE = 2;
@@ -85,7 +89,6 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     private FloatingActionButton enableButton;
     private String lastShownError;
 
-    private ExecutorService refreshExecutor;
     private SubscriptionFetcher fetcher;
     private PingScheduler pingScheduler;
 
@@ -125,7 +128,6 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         settings = new SettingsRepository(this);
         repository = new SubscriptionRepository(this);
         localConnections = new ConnectionRepository(this);
-        refreshExecutor = Executors.newFixedThreadPool(REFRESH_THREADS);
         fetcher = new SubscriptionFetcher();
 
         RecyclerView connectionList = findViewById(R.id.connection_list);
@@ -174,7 +176,6 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     protected void onDestroy() {
         super.onDestroy();
         fetcher.cancel();
-        refreshExecutor.shutdownNow();
         if (pingScheduler != null) {
             pingScheduler.shutdown();
         }
@@ -377,14 +378,14 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     }
 
     private void addSubscription(String link) {
-        refreshExecutor.execute(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 FetchedSubscription fetched = fetcher.fetch(link);
                 runOnUiThread(() -> applyNewSubscription(link, fetched));
             } catch (IOException e) {
                 runOnUiThread(() -> notifyError(e));
             }
-        });
+        }, NEW_THREAD);
     }
 
     private void applyNewSubscription(String link, FetchedSubscription fetched) {
@@ -415,7 +416,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         }
         adapter.setRefreshing(id, true);
 
-        refreshExecutor.execute(() -> {
+        CompletableFuture.runAsync(() -> {
             FetchedSubscription fetched = null;
             String error = null;
             try {
@@ -436,7 +437,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
                     notify(getString(R.string.subscription_refresh_failed, subscription.getName(), failure));
                 }
             });
-        });
+        }, NEW_THREAD);
     }
 
     private void applyRefresh(RemoteSubscription subscription, FetchedSubscription fetched) {

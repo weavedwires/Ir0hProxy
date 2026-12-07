@@ -20,7 +20,6 @@
     <string name="add_subscription">Добавить подписку</string>
     <string name="subscription_url">Ссылка на подписку</string>
     <string name="servers_wrapper">Сервера</string>
-    <string name="default_subscription_name">Подписка #%d</string>
     <string name="refresh_subscription">Обновить</string>
     <string name="ping">Пинг</string>
     <string name="ping_all">Пинг всех сразу</string>

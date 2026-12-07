@@ -60,7 +60,13 @@ public class RemoteSubscription extends Subscription {
 
     @Override
     public String getName() {
-        return hasCustomName() ? customName : sourceName;
+        if (hasCustomName()) {
+            return customName;
+        }
+        if (sourceName != null && !sourceName.trim().isEmpty()) {
+            return sourceName;
+        }
+        return "Подписка #" + getId();
     }
 
     @Override
