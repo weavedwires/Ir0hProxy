@@ -7,6 +7,7 @@ import java.net.URISyntaxException;
 
 public class IrohSocksLink {
     public static final String SCHEME = "irohsocks";
+    public static final String PREFIX = SCHEME + "://";
     private final URI link;
 
     public IrohSocksLink(Connection connection) {
@@ -19,6 +20,14 @@ public class IrohSocksLink {
 
     public IrohSocksLink(String link) {
         this.link = transform(link);
+    }
+
+    public static boolean matches(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String trimmed = raw.trim();
+        return trimmed.regionMatches(true, 0, PREFIX, 0, PREFIX.length());
     }
 
     private static URI transform(String linkStr) {
@@ -53,6 +62,10 @@ public class IrohSocksLink {
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("invalid connection", e);
         }
+    }
+
+    public URI getUri() {
+        return link;
     }
 
     public String getName() {

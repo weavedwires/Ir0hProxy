@@ -34,6 +34,10 @@ public class Connection implements Parcelable {
         this.ticket = ticket;
     }
 
+    public Connection withId(long newId) {
+        return new Connection(newId, name, user, password, ticket);
+    }
+
     public JSONObject toJson() {
         JSONObject object = new JSONObject();
         try {
