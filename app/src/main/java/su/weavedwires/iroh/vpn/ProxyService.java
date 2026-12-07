@@ -34,8 +34,8 @@ import su.weavedwires.iroh.vpn.model.VpnAppFilter;
 import su.weavedwires.iroh.vpn.proxy.ProxyNativeTool;
 import su.weavedwires.iroh.vpn.proxy.ProxyStateBus;
 import su.weavedwires.iroh.vpn.repository.AppRepository;
-import su.weavedwires.iroh.vpn.repository.ConnectionRepository;
 import su.weavedwires.iroh.vpn.repository.SettingsRepository;
+import su.weavedwires.iroh.vpn.repository.SubscriptionRepository;
 import su.weavedwires.iroh.vpn.tun.TunNativeTool;
 import su.weavedwires.iroh.vpn.tun.TunNativeToolConfig;
 
@@ -141,7 +141,7 @@ public class ProxyService extends VpnService {
 
     private void launchFromConfiguration(NetworkMode mode) {
         try {
-            Connection connection = new ConnectionRepository(this).getSelected();
+            Connection connection = new SubscriptionRepository(this).getSelected();
             if (connection == null) {
                 fail(getString(R.string.no_connection_selected));
                 return;

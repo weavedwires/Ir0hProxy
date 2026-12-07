@@ -4,14 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import androidx.security.crypto.EncryptedSharedPreferences;
-import androidx.security.crypto.MasterKey;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,7 +22,7 @@ public class ConnectionRepository {
     private Map<Long, Connection> connections;
 
     public ConnectionRepository(Context context) {
-        prefs = getPrefs(context);
+        prefs = SecurePrefs.get(context.getApplicationContext());
     }
 
     public List<Connection> getList() {
@@ -113,26 +108,5 @@ public class ConnectionRepository {
             strSet.add(connection.toJson().toString());
         }
         prefs.edit().putStringSet(Constant.CONNECTIONS, strSet).apply();
-    }
-
-    private static SharedPreferences getPrefs(Context context) {
-        try {
-            return getEncryptedRefs(context);
-        } catch (Exception e) {
-            return context.getSharedPreferences(Constant.CONNECTIONS_PREFS, Context.MODE_PRIVATE);
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static SharedPreferences getEncryptedRefs(Context context) throws GeneralSecurityException, IOException {
-        MasterKey masterKey = new MasterKey.Builder(context)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build();
-        return EncryptedSharedPreferences.create(
-                context,
-                Constant.CONNECTIONS_PREFS,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
     }
 }

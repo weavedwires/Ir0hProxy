@@ -25,6 +25,7 @@ import su.weavedwires.iroh.vpn.R;
 import su.weavedwires.iroh.vpn.constant.Constant;
 import su.weavedwires.iroh.vpn.model.Connection;
 import su.weavedwires.iroh.vpn.model.IrohSocksLink;
+import su.weavedwires.iroh.vpn.model.LocalSubscription;
 
 public class ConnectionConfigActivity extends AppCompatActivity {
     private TextInputEditText nameInput;
@@ -32,6 +33,7 @@ public class ConnectionConfigActivity extends AppCompatActivity {
     private TextInputEditText userInput;
     private TextInputEditText passwordInput;
     private Connection original;
+    private long subscriptionId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +49,7 @@ public class ConnectionConfigActivity extends AppCompatActivity {
         });
 
         original = IntentCompat.getParcelableExtra(getIntent(), Constant.EXTRA_CONNECTION, Connection.class);
+        subscriptionId = getIntent().getLongExtra(Constant.EXTRA_SUBSCRIPTION_ID, LocalSubscription.ID);
 
         nameInput = findViewById(R.id.name_input);
         ticketInput = findViewById(R.id.ticket_input);
@@ -100,7 +103,8 @@ public class ConnectionConfigActivity extends AppCompatActivity {
                         user,
                         password,
                         ticket))
-                .putExtra(Constant.EXTRA_DELETED, false);
+                .putExtra(Constant.EXTRA_DELETED, false)
+                .putExtra(Constant.EXTRA_SUBSCRIPTION_ID, subscriptionId);
         setResult(RESULT_OK, result);
         finish();
     }
@@ -115,7 +119,8 @@ public class ConnectionConfigActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.remove, (dialog, which) -> {
                     Intent result = new Intent()
                             .putExtra(Constant.EXTRA_CONNECTION, original)
-                            .putExtra(Constant.EXTRA_DELETED, true);
+                            .putExtra(Constant.EXTRA_DELETED, true)
+                            .putExtra(Constant.EXTRA_SUBSCRIPTION_ID, subscriptionId);
                     setResult(RESULT_OK, result);
                     finish();
                 })

@@ -37,6 +37,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String TAG = "SettingsActivity";
 
     private MaterialSwitch hostSwitch;
+    private MaterialSwitch pingParallelSwitch;
     private TextInputEditText portInput;
     private MaterialSwitch vpnSwitch;
     private LinearLayout dnsContainer;
@@ -59,12 +60,14 @@ public class SettingsActivity extends AppCompatActivity {
         settings = new SettingsRepository(this);
 
         hostSwitch = findViewById(R.id.host_switch);
+        pingParallelSwitch = findViewById(R.id.ping_parallel_switch);
         portInput = findViewById(R.id.port_input);
         vpnSwitch = findViewById(R.id.vpn_switch);
         dnsContainer = findViewById(R.id.dns_container);
         binaryVersionView = findViewById(R.id.binary_version);
 
         hostSwitch.setChecked(settings.getHostScope() == HostScope.PUBLIC);
+        pingParallelSwitch.setChecked(settings.isPingParallel());
         portInput.setText(Integer.toString(settings.getPort()));
         vpnSwitch.setChecked(settings.isVpnMode());
 
@@ -127,6 +130,7 @@ public class SettingsActivity extends AppCompatActivity {
         settings.setPort(parsePort());
         settings.setDnsServers(collectDns());
         settings.setMode(vpnSwitch.isChecked() ? NetworkMode.VPN : NetworkMode.PROXY);
+        settings.setPingParallel(pingParallelSwitch.isChecked());
     }
 
     private int parsePort() {
