@@ -47,6 +47,9 @@
     <string name="copied_to_clipboard">Скопировано в буфер обмена</string>
     <string name="no_share_apps">Нет подходящих приложений</string>
     <string name="proxying_applications">Проксируемые приложения</string>
+    <string name="binary_version_label">dumbpipe</string>
+    <string name="binary_version_loading">…</string>
+    <string name="binary_version_unknown">неизвестно</string>
     <string name="app_icon">Иконка приложения</string>
     <string name="whitelist">Только выбранные</string>
     <string name="blacklist">Исключить выбранные</string>

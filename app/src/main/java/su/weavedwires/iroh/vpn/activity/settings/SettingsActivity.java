@@ -2,10 +2,12 @@ package su.weavedwires.iroh.vpn.activity.settings;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -22,18 +24,23 @@ import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
 
+import su.weavedwires.iroh.vpn.IrohProxyApp;
 import su.weavedwires.iroh.vpn.R;
 import su.weavedwires.iroh.vpn.activity.app_chooser.AppChooserActivity;
 import su.weavedwires.iroh.vpn.constant.Constant;
 import su.weavedwires.iroh.vpn.constant.HostScope;
 import su.weavedwires.iroh.vpn.constant.NetworkMode;
+import su.weavedwires.iroh.vpn.nativ.BinaryVersion;
 import su.weavedwires.iroh.vpn.repository.SettingsRepository;
 
 public class SettingsActivity extends AppCompatActivity {
+    private static final String TAG = "SettingsActivity";
+
     private MaterialSwitch hostSwitch;
     private TextInputEditText portInput;
     private MaterialSwitch vpnSwitch;
     private LinearLayout dnsContainer;
+    private TextView binaryVersionView;
     private SettingsRepository settings;
 
     @Override
@@ -55,6 +62,7 @@ public class SettingsActivity extends AppCompatActivity {
         portInput = findViewById(R.id.port_input);
         vpnSwitch = findViewById(R.id.vpn_switch);
         dnsContainer = findViewById(R.id.dns_container);
+        binaryVersionView = findViewById(R.id.binary_version);
 
         hostSwitch.setChecked(settings.getHostScope() == HostScope.PUBLIC);
         portInput.setText(Integer.toString(settings.getPort()));
@@ -66,6 +74,35 @@ public class SettingsActivity extends AppCompatActivity {
 
         findViewById(R.id.add_dns).setOnClickListener(v -> addDnsField(""));
         findViewById(R.id.apps).setOnClickListener(v -> startActivity(new Intent(this, AppChooserActivity.class)));
+
+        loadBinaryVersion();
+    }
+
+    private void loadBinaryVersion() {
+        binaryVersionView.setText(R.string.binary_version_loading);
+        new Thread(() -> {
+            BinaryVersion version = queryBinaryVersion();
+            runOnUiThread(() -> showBinaryVersion(version));
+        }).start();
+    }
+
+    private BinaryVersion queryBinaryVersion() {
+        try {
+            IrohProxyApp app = (IrohProxyApp) getApplication();
+            return app.getProxyRunner().queryVersion();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "binary version is unavailable", e);
+            return BinaryVersion.UNKNOWN;
+        }
+    }
+
+    private void showBinaryVersion(BinaryVersion version) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        binaryVersionView.setText(version.isKnown()
+                ? version.getValue()
+                : getString(R.string.binary_version_unknown));
     }
 
     @Override

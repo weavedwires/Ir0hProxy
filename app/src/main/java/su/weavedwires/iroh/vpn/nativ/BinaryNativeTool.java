@@ -16,9 +16,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import su.weavedwires.iroh.vpn.nativ.error.NativeError;
 
 public class BinaryNativeTool extends NativeTool {
+    private static final String VERSION_FLAG = "--version";
     private static final long GRACEFUL_STOP_TIMEOUT_MS = 2000L;
     private static final long FORCED_STOP_TIMEOUT_MS = 500L;
     private static final long EXIT_POLL_INTERVAL_MS = 50L;
+    private static final long VERSION_TIMEOUT_MS = 3000L;
 
     private final String tag = getClass().getSimpleName();
     private final File workDir;
@@ -51,6 +53,32 @@ public class BinaryNativeTool extends NativeTool {
         setRunning(true);
 
         monitorExecutor.execute(() -> monitorLoop(started, expectedStop));
+    }
+
+    public BinaryVersion queryVersion() {
+        ProcessBuilder pb = new ProcessBuilder(binary.getAbsolutePath(), VERSION_FLAG);
+        pb.redirectErrorStream(true);
+        pb.directory(workDir);
+
+        try {
+            Process started = pb.start();
+            StringBuilder output = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(started.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append('\n');
+                }
+            }
+            if (!waitForExit(started, VERSION_TIMEOUT_MS)) {
+                destroyForcibly(started);
+                Log.w(tag, "version query did not finish in time");
+            }
+            return BinaryVersion.parse(output.toString());
+        } catch (IOException e) {
+            Log.w(tag, "reading version of " + binary.getName(), e);
+            return BinaryVersion.UNKNOWN;
+        }
     }
 
     @Override
