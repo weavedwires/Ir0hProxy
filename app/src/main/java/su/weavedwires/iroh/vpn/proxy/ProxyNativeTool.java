@@ -18,14 +18,12 @@ public class ProxyNativeTool extends BinaryNativeTool {
         this.binary = binary;
     }
 
-    public void start(InetSocketAddress tcpAddress, InetSocketAddress udpAddress, List<InetAddress> dnsServers, String ticket) throws IOException {
+    public void start(InetSocketAddress address, List<InetAddress> dnsServers, String ticket) throws IOException {
         CmdBuilder cmd = new CmdBuilder()
                 .add(binary.getAbsolutePath())
                 .add("connect-net")
-                .add("--tcp-addr")
-                .add(hostPort(tcpAddress))
-                .add("--udp-addr")
-                .add(hostPort(udpAddress));
+                .add("--addr")
+                .add(hostPort(address));
 
         if (dnsServers != null && !dnsServers.isEmpty()) {
             cmd.add("--dns-server")

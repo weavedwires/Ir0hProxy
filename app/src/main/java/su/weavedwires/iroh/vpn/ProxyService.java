@@ -239,11 +239,9 @@ public class ProxyService extends VpnService {
     private boolean startTunnel(String ticket) {
         localPort = settings.getPort();
         InetSocketAddress bindAddress = new InetSocketAddress(settings.getHost(), localPort);
-        InetSocketAddress udpAddress =
-                new InetSocketAddress(settings.getHost(), Constant.DEFAULT_UDP_PORT);
 
         try {
-            proxyRunner.start(bindAddress, udpAddress, settings.getDnsServers(), ticket);
+            proxyRunner.start(bindAddress, settings.getDnsServers(), ticket);
         } catch (IOException e) {
             Log.e(TAG, "failed to start dumbpipe", e);
             fail("failed to start dumbpipe");
