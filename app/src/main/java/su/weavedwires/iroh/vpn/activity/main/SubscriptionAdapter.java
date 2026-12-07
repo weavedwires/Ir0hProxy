@@ -39,7 +39,7 @@ public class SubscriptionAdapter extends ListAdapter<Subscription, SubscriptionA
     };
 
     private final SubscribeCard.Listener listener;
-    private final Set<Long> expanded = new HashSet<>();
+    private final Set<Long> collapsed = new HashSet<>();
     private final Set<SubscribeCard> boundCards = new HashSet<>();
     private final Map<String, PingResult> pings = new HashMap<>();
     private final Set<Long> refreshing = new HashSet<>();
@@ -54,8 +54,8 @@ public class SubscriptionAdapter extends ListAdapter<Subscription, SubscriptionA
 
     public void toggleExpanded(Subscription subscription) {
         long id = subscription.getId();
-        if (!expanded.remove(id)) {
-            expanded.add(id);
+        if (!collapsed.remove(id)) {
+            collapsed.add(id);
         }
         int position = indexOf(id);
         if (position != RecyclerView.NO_POSITION) {
@@ -64,7 +64,7 @@ public class SubscriptionAdapter extends ListAdapter<Subscription, SubscriptionA
     }
 
     public boolean isExpanded(long subscriptionId) {
-        return expanded.contains(subscriptionId);
+        return !collapsed.contains(subscriptionId);
     }
 
     public void setSelectedId(long connectionId) {
