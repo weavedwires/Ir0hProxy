@@ -38,6 +38,10 @@ public class IrohProxyApp extends Application {
     }
 
     private ProxyNativeTool createProxyRunner() {
+        return newProxyRunner();
+    }
+
+    public ProxyNativeTool newProxyRunner() {
         File binary = new File(getApplicationInfo().nativeLibraryDir, IROH_BINARY_NAME + ".so");
         if (!binary.isFile()) {
             String message = "native binary not found: " + binary.getAbsolutePath();

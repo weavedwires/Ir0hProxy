@@ -119,6 +119,14 @@ public class SettingsRepository {
         return getMode() == NetworkMode.VPN;
     }
 
+    public boolean isPingParallel() {
+        return prefs.getBoolean(Constant.PING_PARALLEL, true);
+    }
+
+    public void setPingParallel(boolean parallel) {
+        prefs.edit().putBoolean(Constant.PING_PARALLEL, parallel).apply();
+    }
+
     private static <T extends Enum<T>> T enumByName(Class<T> type, String name) {
         if (name == null || name.isEmpty()) {
             return null;
