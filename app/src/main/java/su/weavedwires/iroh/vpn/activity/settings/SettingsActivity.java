@@ -15,6 +15,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
@@ -37,7 +38,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String TAG = "SettingsActivity";
 
     private MaterialSwitch hostSwitch;
-    private MaterialSwitch pingParallelSwitch;
+    private MaterialCheckBox pingParallelSwitch;
     private TextInputEditText portInput;
     private MaterialSwitch vpnSwitch;
     private LinearLayout dnsContainer;
