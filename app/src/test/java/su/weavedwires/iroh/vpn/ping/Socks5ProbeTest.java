@@ -1,6 +1,7 @@
 package su.weavedwires.iroh.vpn.ping;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.After;
 import org.junit.Before;
@@ -18,10 +19,13 @@ import java.nio.charset.StandardCharsets;
 public class Socks5ProbeTest {
     private static final int METHOD_NO_AUTH = 0x00;
     private static final int METHOD_PASSWORD = 0x02;
+    private static final int METHOD_REJECTED = 0xFF;
 
     private ServerSocket server;
     private Thread worker;
     private volatile boolean running = true;
+    private volatile int greetingDelayMillis;
+    private volatile boolean rejectMethods;
 
     @Before
     public void startProxyStub() throws IOException {
@@ -63,6 +67,42 @@ public class Socks5ProbeTest {
         assertTrue(millis >= 0);
     }
 
+    @Test
+    public void reportsTheFailingStage() throws Exception {
+        rejectMethods = true;
+
+        try {
+            new Socks5Probe().measure(
+                    new InetSocketAddress(InetAddress.getByName("127.0.0.1"), server.getLocalPort()),
+                    null,
+                    null,
+                    "connectivitycheck.gstatic.com",
+                    80,
+                    3000);
+            fail("expected the proxy reply to be reported");
+        } catch (IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().startsWith("socks greeting: "));
+            assertTrue(e.getMessage(), e.getMessage().contains("rejected"));
+        }
+    }
+
+    @Test
+    public void requestTimeoutStartsAfterTheHandshake() throws Exception {
+        // The greeting reply stands in for the tunnel setup: it takes longer than the
+        // request timeout but is still inside the setup timeout.
+        greetingDelayMillis = 1000;
+
+        int millis = new Socks5Probe().measure(
+                new InetSocketAddress(InetAddress.getByName("127.0.0.1"), server.getLocalPort()),
+                null,
+                null,
+                "connectivitycheck.gstatic.com",
+                80,
+                200);
+
+        assertTrue(millis >= 0);
+    }
+
     private void serve() {
         while (running) {
             try (Socket client = server.accept()) {
@@ -88,6 +128,14 @@ public class Socks5ProbeTest {
                 authOffered = true;
             }
         }
+
+        if (rejectMethods) {
+            output.write(new byte[]{5, (byte) METHOD_REJECTED});
+            output.flush();
+            return;
+        }
+
+        delayGreeting();
 
         if (authOffered) {
             output.write(new byte[]{5, METHOD_PASSWORD});
@@ -129,6 +177,17 @@ public class Socks5ProbeTest {
         output.write("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
                 .getBytes(StandardCharsets.US_ASCII));
         output.flush();
+    }
+
+    private void delayGreeting() {
+        if (greetingDelayMillis <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(greetingDelayMillis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void readRequest(InputStream input) throws IOException {

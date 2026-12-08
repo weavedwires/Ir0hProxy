@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 public class Socks5Probe {
@@ -21,23 +22,59 @@ public class Socks5Probe {
     private static final int AUTH_VERSION = 0x01;
     private static final int AUTH_SUCCEEDED = 0x00;
 
-    public int measure(InetSocketAddress proxy, String user, String password, String host, int port, int timeoutMillis)
-            throws IOException {
+    public int measure(InetSocketAddress proxy, String user, String password, String host, int port,
+                       int requestTimeoutMillis) throws IOException {
         Socket socket = new Socket();
         try {
-            socket.setSoTimeout(timeoutMillis);
-            socket.connect(proxy, timeoutMillis);
+            try {
+                // The tunnel can take as long as it needs to come up: only the request below is timed.
+                socket.connect(proxy);
+            } catch (IOException e) {
+                throw failure("connect to proxy " + proxy, e);
+            }
 
             InputStream input = socket.getInputStream();
             OutputStream output = socket.getOutputStream();
 
-            handshake(input, output, user, password);
+            boolean withAuth;
+            try {
+                withAuth = greet(input, output, user);
+            } catch (IOException e) {
+                throw failure("socks greeting", e);
+            }
+            if (withAuth) {
+                try {
+                    authenticate(input, output, user, password);
+                } catch (IOException e) {
+                    throw failure("socks auth", e);
+                }
+            }
 
+            // The tunnel setup (QUIC dial, SOCKS greeting) happens above: the request
+            // timeout and the reported latency must both start only here.
             long startedAt = System.nanoTime();
-            sendConnect(output, host, port);
-            readReply(input);
-            sendRequest(output, host);
-            readFirstByte(input);
+            socket.setSoTimeout(requestTimeoutMillis);
+
+            try {
+                sendConnect(output, host, port);
+            } catch (IOException e) {
+                throw failure("socks connect request", e, requestTimeoutMillis);
+            }
+            try {
+                readReply(input);
+            } catch (IOException e) {
+                throw failure("socks connect to " + host + ":" + port, e, requestTimeoutMillis);
+            }
+            try {
+                sendRequest(output, host);
+            } catch (IOException e) {
+                throw failure("http request", e, requestTimeoutMillis);
+            }
+            try {
+                readFirstByte(input);
+            } catch (IOException e) {
+                throw failure("http response", e, requestTimeoutMillis);
+            }
             long elapsed = System.nanoTime() - startedAt;
 
             return (int) (elapsed / 1000000L);
@@ -46,8 +83,26 @@ public class Socks5Probe {
         }
     }
 
-    private static void handshake(InputStream input, OutputStream output, String user, String password)
-            throws IOException {
+    private static IOException failure(String stage, IOException cause) {
+        return new IOException(stage + ": " + describe(cause), cause);
+    }
+
+    private static IOException failure(String stage, IOException cause, int timeoutMillis) {
+        String reason = cause instanceof SocketTimeoutException
+                ? "no response within " + timeoutMillis + " ms"
+                : describe(cause);
+        return new IOException(stage + ": " + reason, cause);
+    }
+
+    private static String describe(IOException cause) {
+        String message = cause.getMessage();
+        return message == null || message.isEmpty() ? cause.getClass().getSimpleName() : message;
+    }
+
+    /**
+     * Sends the method negotiation and returns whether password auth is required.
+     */
+    private static boolean greet(InputStream input, OutputStream output, String user) throws IOException {
         boolean withAuth = user != null && !user.isEmpty();
 
         if (withAuth) {
@@ -60,28 +115,28 @@ public class Socks5Probe {
         byte[] reply = new byte[2];
         readFully(input, reply);
         if ((reply[0] & 0xFF) != VERSION) {
-            throw new IOException("unexpected socks version");
+            throw new IOException("unexpected socks version " + (reply[0] & 0xFF));
         }
 
         int method = reply[1] & 0xFF;
         if (method == METHOD_NO_AUTH) {
-            return;
+            return false;
         }
         if (method == METHOD_REJECTED) {
-            throw new IOException("socks auth rejected");
+            throw new IOException("all auth methods were rejected");
         }
         if (method != METHOD_PASSWORD || !withAuth) {
-            throw new IOException("unsupported socks auth method: " + method);
+            throw new IOException("unexpected auth method " + method);
         }
-        authenticate(input, output, user, password == null ? "" : password);
+        return true;
     }
 
     private static void authenticate(InputStream input, OutputStream output, String user, String password)
             throws IOException {
         byte[] userBytes = user.getBytes(StandardCharsets.UTF_8);
-        byte[] passwordBytes = password.getBytes(StandardCharsets.UTF_8);
+        byte[] passwordBytes = (password == null ? "" : password).getBytes(StandardCharsets.UTF_8);
         if (userBytes.length > 255 || passwordBytes.length > 255) {
-            throw new IOException("socks credentials are too long");
+            throw new IOException("credentials are longer than 255 bytes");
         }
 
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
@@ -96,14 +151,14 @@ public class Socks5Probe {
         byte[] reply = new byte[2];
         readFully(input, reply);
         if ((reply[1] & 0xFF) != AUTH_SUCCEEDED) {
-            throw new IOException("socks credentials rejected");
+            throw new IOException("credentials rejected (status " + (reply[1] & 0xFF) + ")");
         }
     }
 
     private static void sendConnect(OutputStream output, String host, int port) throws IOException {
         byte[] hostBytes = host.getBytes(StandardCharsets.US_ASCII);
         if (hostBytes.length > 255) {
-            throw new IOException("host is too long");
+            throw new IOException("host name is longer than 255 bytes");
         }
 
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
@@ -123,10 +178,11 @@ public class Socks5Probe {
         byte[] head = new byte[4];
         readFully(input, head);
         if ((head[0] & 0xFF) != VERSION) {
-            throw new IOException("unexpected socks version in reply");
+            throw new IOException("unexpected socks version " + (head[0] & 0xFF));
         }
-        if ((head[1] & 0xFF) != REPLY_SUCCEEDED) {
-            throw new IOException("socks connect failed: " + (head[1] & 0xFF));
+        int status = head[1] & 0xFF;
+        if (status != REPLY_SUCCEEDED) {
+            throw new IOException("proxy refused the connection: " + replyName(status));
         }
 
         int addressType = head[3] & 0xFF;
@@ -144,9 +200,32 @@ public class Socks5Probe {
                 addressLength = length[0] & 0xFF;
                 break;
             default:
-                throw new IOException("unsupported address type: " + addressType);
+                throw new IOException("unsupported address type " + addressType);
         }
         readFully(input, new byte[addressLength + 2]);
+    }
+
+    private static String replyName(int status) {
+        switch (status) {
+            case 0x01:
+                return "general failure";
+            case 0x02:
+                return "connection not allowed";
+            case 0x03:
+                return "network unreachable";
+            case 0x04:
+                return "host unreachable";
+            case 0x05:
+                return "connection refused";
+            case 0x06:
+                return "TTL expired";
+            case 0x07:
+                return "command not supported";
+            case 0x08:
+                return "address type not supported";
+            default:
+                return "status " + status;
+        }
     }
 
     private static void sendRequest(OutputStream output, String host) throws IOException {
@@ -160,7 +239,7 @@ public class Socks5Probe {
 
     private static void readFirstByte(InputStream input) throws IOException {
         if (input.read() < 0) {
-            throw new IOException("empty response");
+            throw new IOException("empty response from proxy");
         }
     }
 
