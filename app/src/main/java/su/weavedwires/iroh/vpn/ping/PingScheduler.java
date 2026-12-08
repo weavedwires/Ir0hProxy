@@ -44,6 +44,10 @@ public class PingScheduler {
         }
     }
 
+    public void shutdown() {
+        probe.shutdown();
+    }
+
     private void measure(List<Connection> connections, Listener listener, Executor executor) {
         for (Connection connection : connections) {
             executor.execute(() -> {

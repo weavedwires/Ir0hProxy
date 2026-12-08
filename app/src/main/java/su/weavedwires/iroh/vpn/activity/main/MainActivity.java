@@ -175,6 +175,9 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     protected void onDestroy() {
         super.onDestroy();
         fetcher.cancel();
+        if (pingScheduler != null) {
+            pingScheduler.shutdown();
+        }
     }
 
     @Override
@@ -212,7 +215,6 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
             return;
         }
         List<Connection> connections = subscription.getConnections();
-        clearPings(connections);
         pingScheduler.measureAll(connections, this::applyPing);
     }
 
@@ -458,17 +460,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
             return;
         }
         List<Connection> connections = flattenConnections();
-        clearPings(connections);
         pingScheduler.measureAll(connections, this::applyPing);
-    }
-
-    private void clearPings(List<Connection> connections) {
-        for (Connection connection : connections) {
-            String ticket = connection.getTicket();
-            if (ticket != null && !ticket.isEmpty()) {
-                adapter.setPing(ticket, null);
-            }
-        }
     }
 
     private void applyPing(Connection connection, PingResult result) {

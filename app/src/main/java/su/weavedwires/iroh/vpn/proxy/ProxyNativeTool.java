@@ -19,11 +19,29 @@ public class ProxyNativeTool extends BinaryNativeTool {
     }
 
     public void start(InetSocketAddress address, List<InetAddress> dnsServers, String ticket) throws IOException {
+        runProcess(command("connect-net", address, dnsServers, ticket, null));
+    }
+
+    /**
+     * TCP-only tunnel: no UDP listener and no datagram link, which keeps throwaway
+     * probes cheap (the ping package uses this). One warm QUIC connection is enough
+     * for a probe, while the default warms four.
+     */
+    public void startTcp(InetSocketAddress address, List<InetAddress> dnsServers, String ticket) throws IOException {
+        runProcess(command("connect-tcp", address, dnsServers, ticket, 1));
+    }
+
+    private CmdBuilder command(String subcommand, InetSocketAddress address, List<InetAddress> dnsServers,
+                               String ticket, Integer muxConnections) {
         CmdBuilder cmd = new CmdBuilder()
                 .add(binary.getAbsolutePath())
-                .add("connect-net")
+                .add(subcommand)
                 .add("--addr")
                 .add(hostPort(address));
+
+        if (muxConnections != null) {
+            cmd.add("--mux").add(muxConnections.toString());
+        }
 
         if (dnsServers != null && !dnsServers.isEmpty()) {
             cmd.add("--dns-server")
@@ -31,8 +49,7 @@ public class ProxyNativeTool extends BinaryNativeTool {
         }
 
         cmd.add(ticket);
-
-        runProcess(cmd);
+        return cmd;
     }
 
     private static String hostPort(InetSocketAddress address) {

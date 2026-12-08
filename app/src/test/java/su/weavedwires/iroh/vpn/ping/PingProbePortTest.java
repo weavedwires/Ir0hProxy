@@ -32,21 +32,29 @@ public class PingProbePortTest {
 
     @Test
     public void marksPortBusyWhenTcpIsBound() throws IOException {
-        int port;
-        try (ServerSocket socket = new ServerSocket(0, 1, LOOPBACK)) {
-            port = socket.getLocalPort();
+        int port = freePortInRange();
+        try (ServerSocket socket = new ServerSocket(port, 1, LOOPBACK)) {
             assertFalse(PingProbe.isFree(port));
         }
-        assertTrue(PingProbe.isFree(port));
+        assertTrue("port " + port + " must be free again", PingProbe.isFree(port));
     }
 
     @Test
     public void marksPortBusyWhenOnlyUdpIsBound() throws IOException {
-        int port;
-        try (DatagramSocket socket = new DatagramSocket(0, LOOPBACK)) {
-            port = socket.getLocalPort();
+        int port = freePortInRange();
+        try (DatagramSocket socket = new DatagramSocket(port, LOOPBACK)) {
             assertFalse("a free TCP port must not hide a busy UDP port", PingProbe.isFree(port));
         }
-        assertTrue(PingProbe.isFree(port));
+        assertTrue("port " + port + " must be free again", PingProbe.isFree(port));
+    }
+
+    private static int freePortInRange() throws IOException {
+        int end = PingProbe.PORT_RANGE_START + PingProbe.PORT_RANGE_SIZE;
+        for (int port = PingProbe.PORT_RANGE_START; port < end; port++) {
+            if (PingProbe.isFree(port)) {
+                return port;
+            }
+        }
+        throw new IllegalStateException("no free port in the ping range");
     }
 }
