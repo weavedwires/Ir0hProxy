@@ -42,7 +42,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 import su.weavedwires.iroh.vpn.IrohProxyApp;
@@ -176,9 +175,6 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     protected void onDestroy() {
         super.onDestroy();
         fetcher.cancel();
-        if (pingScheduler != null) {
-            pingScheduler.shutdown();
-        }
     }
 
     @Override
@@ -215,7 +211,9 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         if (pingScheduler == null) {
             return;
         }
-        pingScheduler.measureAll(subscription.getConnections(), this::applyPing);
+        List<Connection> connections = subscription.getConnections();
+        clearPings(connections);
+        pingScheduler.measureAll(connections, this::applyPing);
     }
 
     @Override
@@ -231,7 +229,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         }
         pingScheduler = new PingScheduler(
                 new PingProbe(getFilesDir(), binary, settings),
-                settings,
+                settings::isPingParallel,
                 ContextCompat.getMainExecutor(this));
     }
 
@@ -378,14 +376,14 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     }
 
     private void addSubscription(String link) {
-        CompletableFuture.runAsync(() -> {
+        NEW_THREAD.execute(() -> {
             try {
                 FetchedSubscription fetched = fetcher.fetch(link);
                 runOnUiThread(() -> applyNewSubscription(link, fetched));
             } catch (IOException e) {
                 runOnUiThread(() -> notifyError(e));
             }
-        }, NEW_THREAD);
+        });
     }
 
     private void applyNewSubscription(String link, FetchedSubscription fetched) {
@@ -416,7 +414,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         }
         adapter.setRefreshing(id, true);
 
-        CompletableFuture.runAsync(() -> {
+        NEW_THREAD.execute(() -> {
             FetchedSubscription fetched = null;
             String error = null;
             try {
@@ -437,7 +435,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
                     notify(getString(R.string.subscription_refresh_failed, subscription.getName(), failure));
                 }
             });
-        }, NEW_THREAD);
+        });
     }
 
     private void applyRefresh(RemoteSubscription subscription, FetchedSubscription fetched) {
@@ -459,7 +457,18 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
         if (pingScheduler == null) {
             return;
         }
-        pingScheduler.measureAll(flattenConnections(), this::applyPing);
+        List<Connection> connections = flattenConnections();
+        clearPings(connections);
+        pingScheduler.measureAll(connections, this::applyPing);
+    }
+
+    private void clearPings(List<Connection> connections) {
+        for (Connection connection : connections) {
+            String ticket = connection.getTicket();
+            if (ticket != null && !ticket.isEmpty()) {
+                adapter.setPing(ticket, null);
+            }
+        }
     }
 
     private void applyPing(Connection connection, PingResult result) {
