@@ -26,9 +26,9 @@ public class BinaryNativeTool extends NativeTool {
     private final String tag = getClass().getSimpleName();
     private final File workDir;
     private final File binary;
-    private final ExecutorService monitorExecutor = Executors.newSingleThreadExecutor();
     private Process process;
     private AtomicBoolean stopExpected;
+    private volatile String lastOutput;
 
     public BinaryNativeTool(File workDir, File binary) {
         this.workDir = workDir;
@@ -51,9 +51,12 @@ public class BinaryNativeTool extends NativeTool {
         AtomicBoolean expectedStop = new AtomicBoolean(false);
         process = started;
         stopExpected = expectedStop;
+        lastOutput = null;
         setRunning(true);
 
-        monitorExecutor.execute(() -> monitorLoop(started, expectedStop));
+        // Per-process executor: a finished monitor must not leave a thread behind.
+        ExecutorService monitor = Executors.newSingleThreadExecutor();
+        monitor.execute(() -> monitorLoop(started, expectedStop, monitor));
     }
 
     public BinaryVersion queryVersion() {
@@ -85,6 +88,13 @@ public class BinaryNativeTool extends NativeTool {
     @Override
     public synchronized void stop() {
         stopLocked();
+    }
+
+    /**
+     * The last line the process printed, e.g. its {@code error: ...} line.
+     */
+    public String getLastOutput() {
+        return lastOutput;
     }
 
     private void stopLocked() {
@@ -149,40 +159,46 @@ public class BinaryNativeTool extends NativeTool {
         }
     }
 
-    private void monitorLoop(Process p, AtomicBoolean expectedStop) {
-        int code;
-        String lastStr = null;
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = readLine(reader, p, expectedStop)) != null) {
-                lastStr = line;
-                Log.d(binary.getName(), line);
-            }
-        } catch (IOException e) {
-            if (!expectedStop.get() && !hasExited(p)) {
-                Log.w(tag, "reading process output", e);
-            }
-        }
+    private void monitorLoop(Process p, AtomicBoolean expectedStop, ExecutorService monitor) {
         try {
-            code = p.waitFor();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            code = -1;
-        }
-
-        boolean current;
-        synchronized (this) {
-            current = process == p;
-            if (current) {
-                setRunning(false);
+            int code;
+            String lastStr = null;
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = readLine(reader, p, expectedStop)) != null) {
+                    lastStr = line;
+                    lastOutput = line;
+                    Log.d(binary.getName(), line);
+                }
+            } catch (IOException e) {
+                if (!expectedStop.get() && !hasExited(p)) {
+                    Log.w(tag, "reading process output", e);
+                }
             }
-        }
+            try {
+                code = p.waitFor();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                code = -1;
+            }
 
-        if (!current || expectedStop.get() || code == 143) {
-            return;
-        }
+            boolean current;
+            synchronized (this) {
+                current = process == p;
+                if (current) {
+                    setRunning(false);
+                }
+            }
 
-        pushError(new NativeError(code, lastStr));
+            if (!current || expectedStop.get() || code == 143) {
+                return;
+            }
+
+            pushError(new NativeError(code, lastStr));
+        } finally {
+            monitor.shutdown();
+        }
     }
 
     private static String readLine(BufferedReader reader, Process p, AtomicBoolean expectedStop) throws IOException {
