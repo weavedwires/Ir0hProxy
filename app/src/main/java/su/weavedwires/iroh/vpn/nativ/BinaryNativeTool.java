@@ -7,6 +7,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -153,12 +154,14 @@ public class BinaryNativeTool extends NativeTool {
         String lastStr = null;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = reader.readLine()) != null) {
+            while ((line = readLine(reader, p, expectedStop)) != null) {
                 lastStr = line;
                 Log.d(binary.getName(), line);
             }
         } catch (IOException e) {
-            Log.w(tag, "reading process output", e);
+            if (!expectedStop.get() && !hasExited(p)) {
+                Log.w(tag, "reading process output", e);
+            }
         }
         try {
             code = p.waitFor();
@@ -180,5 +183,32 @@ public class BinaryNativeTool extends NativeTool {
         }
 
         pushError(new NativeError(code, lastStr));
+    }
+
+    private static String readLine(BufferedReader reader, Process p, AtomicBoolean expectedStop) throws IOException {
+        while (true) {
+            try {
+                return reader.readLine();
+            } catch (InterruptedIOException e) {
+                // Closing the child's stdout (when we stop it or when Android reaps it)
+                // interrupts a blocked read with EINTR: that is the normal shutdown path.
+                // Any other signal keeps the stream alive, so keep draining it.
+                if (expectedStop.get() || hasExited(p) || Thread.currentThread().isInterrupted()) {
+                    return null;
+                }
+            }
+        }
+    }
+
+    private static boolean hasExited(Process process) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return !process.isAlive();
+        }
+        try {
+            process.exitValue();
+            return true;
+        } catch (IllegalThreadStateException e) {
+            return false;
+        }
     }
 }
