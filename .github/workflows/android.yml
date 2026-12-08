@@ -183,16 +183,6 @@ jobs:
       - name: Юнит-тесты
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
-      - name: Собрать debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
-
-      - name: Отдать debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: apk-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
       - name: Подготовить ключ подписи
         if: env.SIGNING_AVAILABLE == 'true'
         env:
@@ -222,12 +212,21 @@ jobs:
           apk="$(find app/build/outputs/apk/release -name '*.apk' -print -quit)"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
 
+      - name: Подготовить APK для публикации
+        if: env.SIGNING_AVAILABLE == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk="$(find app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          install -m 0644 "$apk" dist/Ir0h_Proxy.apk
+          ls -l dist/Ir0h_Proxy.apk
+
       - name: Отдать release APK
         if: env.SIGNING_AVAILABLE == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: apk-release
-          path: app/build/outputs/apk/release/*.apk
+          path: dist/Ir0h_Proxy.apk
           if-no-files-found: error
 
   publish:
@@ -249,4 +248,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" dist/*.apk --repo "$GITHUB_REPOSITORY" --title "Ir0h Socks $version" --generate-notes
+          gh release create "$GITHUB_REF_NAME" dist/Ir0h_Proxy.apk --repo "$GITHUB_REPOSITORY" --title "Ir0h Socks $version" --generate-notes
