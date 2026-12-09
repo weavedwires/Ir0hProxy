@@ -29,10 +29,10 @@ public class TunNativeToolConfigTest {
     @Test
     public void mtu_isReflected() {
         TunNativeToolConfig config = TunNativeToolConfig.builder()
-                .mtu(1400)
+                .mtu(10000)
                 .build();
 
-        assertTrue(config.toConfigString().contains("mtu: 1400"));
+        assertTrue(config.toConfigString().contains("mtu: 10000"));
     }
 
     @Test

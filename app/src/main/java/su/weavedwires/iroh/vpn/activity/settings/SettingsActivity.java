@@ -157,9 +157,9 @@ public class SettingsActivity extends AppCompatActivity {
     private int parseMtu() {
         String text = mtuInput.getText().toString().trim();
         try {
-            return Constant.normalizeMtu(Integer.parseInt(text));
+            return Integer.parseInt(text);
         } catch (NumberFormatException ignored) {
-            return Constant.DEFAULT_MTU;
+            return settings.getMtu();
         }
     }
 

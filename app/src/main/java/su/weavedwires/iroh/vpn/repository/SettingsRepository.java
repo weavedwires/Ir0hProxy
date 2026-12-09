@@ -128,11 +128,11 @@ public class SettingsRepository {
     }
 
     public int getMtu() {
-        return Constant.normalizeMtu(prefs.getInt(Constant.MTU, Constant.DEFAULT_MTU));
+        return prefs.getInt(Constant.MTU, Constant.DEFAULT_MTU);
     }
 
     public void setMtu(int mtu) {
-        prefs.edit().putInt(Constant.MTU, Constant.normalizeMtu(mtu)).apply();
+        prefs.edit().putInt(Constant.MTU, mtu).apply();
     }
 
     public boolean isRelayOnly() {

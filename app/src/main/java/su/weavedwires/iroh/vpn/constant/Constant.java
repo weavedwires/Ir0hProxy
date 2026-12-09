@@ -31,8 +31,6 @@ public class Constant {
     public static final InetAddress PUBLIC_HOST_ADDRESS = ipv4("0.0.0.0");
     public static final int DEFAULT_PORT = 1085;
     public static final int DEFAULT_MTU = 1200;
-    public static final int MIN_MTU = 576;
-    public static final int MAX_MTU = 8500;
     public static final String FETCH_USER_AGENT = "Ir0hProxy";
     public static final int FETCH_TIMEOUT_MS = 15000;
     public static final int FETCH_MAX_REDIRECTS = 5;
@@ -50,13 +48,6 @@ public class Constant {
     public static final int MAPDNS_CACHE_SIZE = 10000;
 
     private Constant() {
-    }
-
-    public static int normalizeMtu(int value) {
-        if (value < MIN_MTU || value > MAX_MTU) {
-            return DEFAULT_MTU;
-        }
-        return value;
     }
 
     private static InetAddress ipv4(String literal) {
