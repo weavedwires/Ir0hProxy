@@ -24,6 +24,7 @@ final class PingTunnel {
 
     private ProxyNativeTool tool;
     private int port = -1;
+    private boolean startedRelayOnly;
     private int users;
     private ScheduledFuture<?> stopTask;
     private String startFailure;
@@ -39,8 +40,14 @@ final class PingTunnel {
         synchronized (lock) {
             users++;
             cancelStopLocked();
-            if (tool == null || !tool.isRunning()) {
-                String failure = startLocked();
+            boolean relayOnly = owner.relayOnly();
+            if (tool != null && (!tool.isRunning() || startedRelayOnly != relayOnly)) {
+                // The settings changed while this tunnel was alive: --no-direct is fixed at
+                // process start, so the old tunnel must be replaced to keep the setting honest.
+                stopLocked();
+            }
+            if (tool == null) {
+                String failure = startLocked(relayOnly);
                 if (failure != null) {
                     users--;
                     if (users == 0) {
@@ -74,7 +81,7 @@ final class PingTunnel {
     /**
      * @return a reason when the tunnel could not be started, {@code null} when it is listening.
      */
-    private String startLocked() {
+    private String startLocked(boolean relayOnly) {
         long now = System.currentTimeMillis();
         if (startFailure != null && now - startFailureAt < START_COOLDOWN_MILLIS) {
             return startFailure;
@@ -94,7 +101,7 @@ final class PingTunnel {
             }
             try {
                 candidate.startTcp(new InetSocketAddress(Constant.LOCAL_HOST_ADDRESS, candidatePort),
-                        owner.dnsServers(), ticket, owner.relayOnly());
+                        owner.dnsServers(), ticket, relayOnly);
             } catch (IOException e) {
                 failure = "start tunnel: " + PingProbe.reason(e);
                 break;
@@ -102,6 +109,7 @@ final class PingTunnel {
             if (PingProbe.awaitListen(candidate, candidatePort)) {
                 tool = candidate;
                 port = candidatePort;
+                startedRelayOnly = relayOnly;
                 startFailure = null;
                 return null;
             }
