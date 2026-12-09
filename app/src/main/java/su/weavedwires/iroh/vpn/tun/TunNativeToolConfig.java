@@ -18,7 +18,7 @@ public class TunNativeToolConfig {
     @Builder.Default
     private final int taskStackSize = Constant.TASK_STACK_SIZE;
     @Builder.Default
-    private final int mtu = Constant.TUN_MTU;
+    private final int mtu = Constant.DEFAULT_MTU;
     @Builder.Default
     private final InetSocketAddress socks5 =
             new InetSocketAddress(Constant.LOCAL_HOST_ADDRESS, Constant.DEFAULT_PORT);

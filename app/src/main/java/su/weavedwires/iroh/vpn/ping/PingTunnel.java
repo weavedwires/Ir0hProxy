@@ -94,7 +94,7 @@ final class PingTunnel {
             }
             try {
                 candidate.startTcp(new InetSocketAddress(Constant.LOCAL_HOST_ADDRESS, candidatePort),
-                        owner.dnsServers(), ticket);
+                        owner.dnsServers(), ticket, owner.relayOnly());
             } catch (IOException e) {
                 failure = "start tunnel: " + PingProbe.reason(e);
                 break;

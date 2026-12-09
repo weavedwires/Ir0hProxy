@@ -111,6 +111,10 @@ public class PingProbe {
         return settings.getDnsServers();
     }
 
+    boolean relayOnly() {
+        return settings.isRelayOnly();
+    }
+
     ScheduledFuture<?> schedule(Runnable task, long delayMillis) {
         return idleExecutor.schedule(task, delayMillis, TimeUnit.MILLISECONDS);
     }

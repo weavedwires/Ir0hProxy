@@ -39,7 +39,9 @@ public class SettingsActivity extends AppCompatActivity {
 
     private MaterialSwitch hostSwitch;
     private MaterialCheckBox pingParallelSwitch;
+    private MaterialCheckBox relayOnlySwitch;
     private TextInputEditText portInput;
+    private TextInputEditText mtuInput;
     private MaterialSwitch vpnSwitch;
     private LinearLayout dnsContainer;
     private TextView binaryVersionView;
@@ -62,14 +64,18 @@ public class SettingsActivity extends AppCompatActivity {
 
         hostSwitch = findViewById(R.id.host_switch);
         pingParallelSwitch = findViewById(R.id.ping_parallel_switch);
+        relayOnlySwitch = findViewById(R.id.relay_only_switch);
         portInput = findViewById(R.id.port_input);
+        mtuInput = findViewById(R.id.mtu_input);
         vpnSwitch = findViewById(R.id.vpn_switch);
         dnsContainer = findViewById(R.id.dns_container);
         binaryVersionView = findViewById(R.id.binary_version);
 
         hostSwitch.setChecked(settings.getHostScope() == HostScope.PUBLIC);
         pingParallelSwitch.setChecked(settings.isPingParallel());
+        relayOnlySwitch.setChecked(settings.isRelayOnly());
         portInput.setText(Integer.toString(settings.getPort()));
+        mtuInput.setText(Integer.toString(settings.getMtu()));
         vpnSwitch.setChecked(settings.isVpnMode());
 
         for (InetAddress server : settings.getDnsServers()) {
@@ -132,6 +138,8 @@ public class SettingsActivity extends AppCompatActivity {
         settings.setDnsServers(collectDns());
         settings.setMode(vpnSwitch.isChecked() ? NetworkMode.VPN : NetworkMode.PROXY);
         settings.setPingParallel(pingParallelSwitch.isChecked());
+        settings.setMtu(parseMtu());
+        settings.setRelayOnly(relayOnlySwitch.isChecked());
     }
 
     private int parsePort() {
@@ -144,6 +152,15 @@ public class SettingsActivity extends AppCompatActivity {
         } catch (NumberFormatException ignored) {
         }
         return Constant.DEFAULT_PORT;
+    }
+
+    private int parseMtu() {
+        String text = mtuInput.getText().toString().trim();
+        try {
+            return Constant.normalizeMtu(Integer.parseInt(text));
+        } catch (NumberFormatException ignored) {
+            return Constant.DEFAULT_MTU;
+        }
     }
 
     private List<InetAddress> collectDns() {

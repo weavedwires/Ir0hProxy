@@ -18,12 +18,21 @@ public class TunNativeToolConfigTest {
         String rendered = config.toConfigString();
 
         assertTrue(rendered.contains("task-stack-size: " + Constant.TASK_STACK_SIZE));
-        assertTrue(rendered.contains("mtu: " + Constant.TUN_MTU));
+        assertTrue(rendered.contains("mtu: " + Constant.DEFAULT_MTU));
         assertTrue(rendered.contains("port: " + Constant.DEFAULT_PORT));
         assertTrue(rendered.contains("address: '127.0.0.1'"));
         assertTrue(rendered.contains("address: " + Constant.DNS_SERVER.getHostAddress()));
         assertFalse(rendered.contains("username:"));
         assertFalse(rendered.contains("password:"));
+    }
+
+    @Test
+    public void mtu_isReflected() {
+        TunNativeToolConfig config = TunNativeToolConfig.builder()
+                .mtu(1400)
+                .build();
+
+        assertTrue(config.toConfigString().contains("mtu: 1400"));
     }
 
     @Test

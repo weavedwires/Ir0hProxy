@@ -241,7 +241,7 @@ public class ProxyService extends VpnService {
         InetSocketAddress bindAddress = new InetSocketAddress(settings.getHost(), localPort);
 
         try {
-            proxyRunner.start(bindAddress, settings.getDnsServers(), ticket);
+            proxyRunner.start(bindAddress, settings.getDnsServers(), ticket, settings.isRelayOnly());
         } catch (IOException e) {
             Log.e(TAG, "failed to start dumbpipe", e);
             fail("failed to start dumbpipe");
@@ -340,7 +340,7 @@ public class ProxyService extends VpnService {
     private boolean establishVpn(VpnAppFilter filter) {
         Builder builder = new Builder()
                 .setBlocking(false)
-                .setMtu(Constant.TUN_MTU)
+                .setMtu(settings.getMtu())
                 .addAddress(Constant.TUN_IPV4_ADDRESS.getHostAddress(), Constant.TUN_IPV4_PREFIX)
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer(Constant.DNS_SERVER.getHostAddress())
@@ -368,6 +368,7 @@ public class ProxyService extends VpnService {
         File configFile = new File(getCacheDir(), "tproxy.conf");
         try {
             TunNativeToolConfig config = TunNativeToolConfig.builder()
+                    .mtu(settings.getMtu())
                     .socks5(new InetSocketAddress(Constant.LOCAL_HOST_ADDRESS, localPort))
                     .username(username)
                     .password(password)

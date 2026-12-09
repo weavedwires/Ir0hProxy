@@ -127,6 +127,22 @@ public class SettingsRepository {
         prefs.edit().putBoolean(Constant.PING_PARALLEL, parallel).apply();
     }
 
+    public int getMtu() {
+        return Constant.normalizeMtu(prefs.getInt(Constant.MTU, Constant.DEFAULT_MTU));
+    }
+
+    public void setMtu(int mtu) {
+        prefs.edit().putInt(Constant.MTU, Constant.normalizeMtu(mtu)).apply();
+    }
+
+    public boolean isRelayOnly() {
+        return prefs.getBoolean(Constant.RELAY_ONLY, false);
+    }
+
+    public void setRelayOnly(boolean relayOnly) {
+        prefs.edit().putBoolean(Constant.RELAY_ONLY, relayOnly).apply();
+    }
+
     private static <T extends Enum<T>> T enumByName(Class<T> type, String name) {
         if (name == null || name.isEmpty()) {
             return null;

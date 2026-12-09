@@ -18,8 +18,8 @@ public class ProxyNativeTool extends BinaryNativeTool {
         this.binary = binary;
     }
 
-    public void start(InetSocketAddress address, List<InetAddress> dnsServers, String ticket) throws IOException {
-        runProcess(command("connect-net", address, dnsServers, ticket, null));
+    public void start(InetSocketAddress address, List<InetAddress> dnsServers, String ticket, boolean relayOnly) throws IOException {
+        runProcess(command("connect-net", address, dnsServers, ticket, null, relayOnly));
     }
 
     /**
@@ -27,12 +27,12 @@ public class ProxyNativeTool extends BinaryNativeTool {
      * probes cheap (the ping package uses this). One warm QUIC connection is enough
      * for a probe, while the default warms four.
      */
-    public void startTcp(InetSocketAddress address, List<InetAddress> dnsServers, String ticket) throws IOException {
-        runProcess(command("connect-tcp", address, dnsServers, ticket, 1));
+    public void startTcp(InetSocketAddress address, List<InetAddress> dnsServers, String ticket, boolean relayOnly) throws IOException {
+        runProcess(command("connect-tcp", address, dnsServers, ticket, 1, relayOnly));
     }
 
     private CmdBuilder command(String subcommand, InetSocketAddress address, List<InetAddress> dnsServers,
-                               String ticket, Integer muxConnections) {
+                               String ticket, Integer muxConnections, boolean relayOnly) {
         CmdBuilder cmd = new CmdBuilder()
                 .add(binary.getAbsolutePath())
                 .add(subcommand)
@@ -41,6 +41,10 @@ public class ProxyNativeTool extends BinaryNativeTool {
 
         if (muxConnections != null) {
             cmd.add("--mux").add(muxConnections.toString());
+        }
+
+        if (relayOnly) {
+            cmd.add("--no-direct");
         }
 
         if (dnsServers != null && !dnsServers.isEmpty()) {

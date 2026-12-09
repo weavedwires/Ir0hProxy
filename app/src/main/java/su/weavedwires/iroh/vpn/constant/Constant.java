@@ -13,6 +13,8 @@ public class Constant {
     public static final String MODE = "MODE";
     public static final String HOST = "HOST";
     public static final String PORT = "PORT";
+    public static final String MTU = "MTU";
+    public static final String RELAY_ONLY = "RELAY_ONLY";
     public static final String DNS = "DNS";
     public static final String APPS = "APPS";
     public static final String APP_MODE = "APP_MODE";
@@ -28,6 +30,9 @@ public class Constant {
     public static final InetAddress LOCAL_HOST_ADDRESS = ipv4("127.0.0.1");
     public static final InetAddress PUBLIC_HOST_ADDRESS = ipv4("0.0.0.0");
     public static final int DEFAULT_PORT = 1085;
+    public static final int DEFAULT_MTU = 1200;
+    public static final int MIN_MTU = 576;
+    public static final int MAX_MTU = 8500;
     public static final String FETCH_USER_AGENT = "Ir0hProxy";
     public static final int FETCH_TIMEOUT_MS = 15000;
     public static final int FETCH_MAX_REDIRECTS = 5;
@@ -35,7 +40,6 @@ public class Constant {
     public static final String PING_HOST = "connectivitycheck.gstatic.com";
     public static final int PING_PORT = 80;
     public static final int PING_TIMEOUT_MS = 5000;
-    public static final int TUN_MTU = 8500;
     public static final InetAddress TUN_IPV4_ADDRESS = ipv4("198.18.0.1");
     public static final int TUN_IPV4_PREFIX = 32;
     public static final InetAddress DNS_SERVER = ipv4("198.18.0.2");
@@ -46,6 +50,13 @@ public class Constant {
     public static final int MAPDNS_CACHE_SIZE = 10000;
 
     private Constant() {
+    }
+
+    public static int normalizeMtu(int value) {
+        if (value < MIN_MTU || value > MAX_MTU) {
+            return DEFAULT_MTU;
+        }
+        return value;
     }
 
     private static InetAddress ipv4(String literal) {

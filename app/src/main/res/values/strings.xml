@@ -61,6 +61,8 @@
     <string name="listen_port">Порт</string>
     <string name="first_dns_servers">Первичные DNS-серверы</string>
     <string name="add_dns">Добавить DNS</string>
+    <string name="mtu">MTU</string>
+    <string name="relay_only">Только через релей</string>
     <string name="settings">Настройки</string>
     <string name="edit_config">Редактировать конфиг</string>
     <string name="remove">Удалить</string>
