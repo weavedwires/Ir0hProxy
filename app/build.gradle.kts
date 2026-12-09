@@ -21,8 +21,8 @@ android {
         applicationId = "su.weavedwires.iroh.vpn"
         minSdk = 23
         targetSdk = 37
-        versionCode = 11
-        versionName = "2.1.1"
+        versionCode = 12
+        versionName = "2.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -53,7 +53,6 @@ android {
     }
 
     compileOptions {
-        // java.util.function (Supplier) is API 24; the app supports API 23.
         isCoreLibraryDesugaringEnabled = true
     }
 }
