@@ -22,7 +22,7 @@
     <string name="servers_wrapper">Сервера</string>
     <string name="refresh_subscription">Обновить</string>
     <string name="ping">Пинг</string>
-    <string name="ping_all">Пинг всех сразу</string>
+    <string name="ping_all">Разрешить параллельный пинг</string>
     <string name="ping_value">%dмс</string>
     <string name="ping_unknown">—</string>
     <string name="ping_error">ошибка</string>
@@ -62,7 +62,7 @@
     <string name="first_dns_servers">Первичные DNS-серверы</string>
     <string name="add_dns">Добавить DNS</string>
     <string name="mtu">MTU</string>
-    <string name="relay_only">Только через релей</string>
+    <string name="direct_connections">Разрешить соединения вне релея</string>
     <string name="settings">Настройки</string>
     <string name="edit_config">Редактировать конфиг</string>
     <string name="remove">Удалить</string>
@@ -74,6 +74,7 @@
     <string name="no_share_apps">Нет подходящих приложений</string>
     <string name="proxying_applications">Проксируемые приложения</string>
     <string name="binary_version_label">dumbpipe</string>
+    <string name="app_version_label">Приложение</string>
     <string name="binary_version_loading">…</string>
     <string name="binary_version_unknown">неизвестно</string>
     <string name="app_icon">Иконка приложения</string>
