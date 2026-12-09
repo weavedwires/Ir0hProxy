@@ -21,8 +21,8 @@ android {
         applicationId = "su.weavedwires.iroh.vpn"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.1.0"
+        versionCode = 11
+        versionName = "2.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
