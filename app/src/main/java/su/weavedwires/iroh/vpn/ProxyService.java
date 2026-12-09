@@ -116,8 +116,12 @@ public class ProxyService extends VpnService {
 
         if (cleanupDone.compareAndSet(false, true)) {
             stopNativeTools();
-            proxyStateBus.notifyStopped();
         }
+
+        // Report the stop only once the service is really gone: listeners may start it
+        // again right away, and a start delivered to a service that is still stopping
+        // would be swallowed by the stopping flag.
+        proxyStateBus.notifyStopped();
     }
 
     @Override
@@ -285,7 +289,6 @@ public class ProxyService extends VpnService {
         }
         stopForegroundSafely();
         stopNativeTools();
-        proxyStateBus.notifyStopped();
         stopSelf();
     }
 

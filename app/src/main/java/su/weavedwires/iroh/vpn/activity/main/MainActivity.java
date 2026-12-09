@@ -93,6 +93,7 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
 
     private final Set<Long> refreshingSubscriptions = new HashSet<>();
     private long selectedId;
+    private boolean restartAfterStop;
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> startProxy());
@@ -574,12 +575,22 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     }
 
     private void selectConnection(Connection connection) {
-        selectedId = connection == null ? -1 : connection.getId();
+        long newId = connection == null ? -1 : connection.getId();
+        boolean changed = newId != selectedId;
+        selectedId = newId;
         adapter.setSelectedId(selectedId);
         repository.setSelected(connection);
+
+        // Switching to another connection while the tunnel is up means a real stop/start:
+        // the service reads the selected connection only when it starts.
+        if (changed && isProxyRunning()) {
+            restartAfterStop = connection != null;
+            stopProxy();
+        }
     }
 
     private void toggleProxy() {
+        restartAfterStop = false;
         if (isProxyRunning()) {
             stopProxy();
         } else {
@@ -636,6 +647,10 @@ public class MainActivity extends AppCompatActivity implements ProxyStateListene
     @Override
     public void onStopped() {
         updatePowerButton(false);
+        if (restartAfterStop) {
+            restartAfterStop = false;
+            startProxy();
+        }
     }
 
     @Override
