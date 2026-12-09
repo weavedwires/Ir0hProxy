@@ -30,7 +30,7 @@ public class Constant {
     public static final InetAddress LOCAL_HOST_ADDRESS = ipv4("127.0.0.1");
     public static final InetAddress PUBLIC_HOST_ADDRESS = ipv4("0.0.0.0");
     public static final int DEFAULT_PORT = 1085;
-    public static final int DEFAULT_MTU = 1200;
+    public static final int DEFAULT_MTU = 1500;
     public static final String FETCH_USER_AGENT = "Ir0hProxy";
     public static final int FETCH_TIMEOUT_MS = 15000;
     public static final int FETCH_MAX_REDIRECTS = 5;
